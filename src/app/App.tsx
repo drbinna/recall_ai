@@ -3,6 +3,7 @@ import { motion, useInView } from "motion/react";
 import brainVideo from "../imports/conversational_OS_BRAIN.mp4";
 import avaPortrait from "../imports/ava-portrait.png";
 import samPortrait from "../imports/sam-portrait.png";
+import zekhtarPortrait from "../imports/zekhtar-portrait.png";
 import { AnamPersona } from "./components/anam/AnamAvatar";
 import { InlineLiveSession } from "./components/anam/InlineLiveSession";
 
@@ -13,13 +14,18 @@ import { InlineLiveSession } from "./components/anam/InlineLiveSession";
 const AVA_INLINE_AGENT_ID: string | null = "c1454071-2834-417e-a7d2-15b225707646";
 const SAM_INLINE_AGENT_ID: string | null = "d268f60a-758a-4638-adf3-3ab35ab236df";
 
+const ZEKHTAR_DOWNLOAD_URL = "https://zekthar-landing.vercel.app/";
+
 const personas: Array<AnamPersona & {
   body: string;
   shortBody: string;
   stack: string[];
   inlineAgentId: string | null;
-  roomPrefix: "ava" | "sam";
+  roomPrefix: "ava" | "sam" | "zekhtar";
   portrait?: string;
+  downloadUrl?: string;
+  downloadLabel?: string;
+  requirement?: string;
 }> = [
   {
     id: "c1454071-2834-417e-a7d2-15b225707646",
@@ -52,6 +58,23 @@ const personas: Array<AnamPersona & {
     shortBody:
       "Reads your Zendesk tickets, pulls runbooks from any PDF via Unsiloed, grounds every reply in Moss. Drops internal notes or escalates — no context lost between calls.",
     stack: ["Anam", "LiveKit", "Moss", "Zendesk", "Unsiloed", "GPT-4o"],
+  },
+  {
+    id: "zekhtar",
+    inlineAgentId: null,
+    roomPrefix: "zekhtar",
+    portrait: zekhtarPortrait,
+    name: "Zekhtar",
+    role: "Desktop Co-pilot",
+    voice: "Native · always-on",
+    image: "",
+    body: "",
+    shortBody:
+      "Always-on macOS co-pilot. Same memory as Ava and Sam — different surface. Lives in your menu bar, runs natively on Apple Silicon, talks to the same Moss + Supabase backbone that powers the voice agents.",
+    stack: ["macOS", "Apple Silicon", "Moss", "Supabase"],
+    downloadUrl: ZEKHTAR_DOWNLOAD_URL,
+    downloadLabel: "Talk to Zekhtar",
+    requirement: "Requires Apple Silicon · M1 / M2 / M3",
   },
 ];
 
@@ -174,13 +197,29 @@ export default function App() {
                     <p className="mt-4 text-[15px] leading-relaxed text-white/65 md:text-[17px]">
                       {p.shortBody}
                     </p>
-                    {p.inlineAgentId && (
+                    {p.inlineAgentId && p.roomPrefix !== "zekhtar" && (
                       <InlineLiveSession
                         anamPersonaId={p.inlineAgentId}
-                        roomPrefix={p.roomPrefix}
+                        roomPrefix={p.roomPrefix as "ava" | "sam"}
                         buttonLabel={`Talk to ${p.name}`}
                         caption={p.role}
                       />
+                    )}
+                    {p.downloadUrl && (
+                      <div className="mt-6 flex flex-col items-start gap-2">
+                        <a
+                          href={p.downloadUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 rounded-full bg-[#ef2b3b] px-5 py-2 text-[13px] font-medium text-white shadow-[0_0_30px_rgba(239,43,59,0.35)] transition-transform hover:-translate-y-0.5 hover:shadow-[0_0_45px_rgba(239,43,59,0.55)]"
+                        >
+                          <span className="inline-block h-2 w-2 rounded-full bg-white" />
+                          {p.downloadLabel ?? `Download ${p.name}`}
+                        </a>
+                        {p.requirement && (
+                          <span className="text-[11px] italic text-white/45">{p.requirement}</span>
+                        )}
+                      </div>
                     )}
                     <div className="mt-6 flex flex-wrap gap-1.5">
                       {p.stack.map(tech => (
@@ -219,10 +258,10 @@ export default function App() {
               <p className="mt-4 text-[15px] leading-relaxed text-white/65 md:text-[16px]">
                 {p.body}
               </p>
-              {p.inlineAgentId && (
+              {p.inlineAgentId && p.roomPrefix !== "zekhtar" && (
                 <InlineLiveSession
                   anamPersonaId={p.inlineAgentId}
-                  roomPrefix={p.roomPrefix}
+                  roomPrefix={p.roomPrefix as "ava" | "sam"}
                   buttonLabel={`Talk to ${p.name}`}
                   caption={p.role}
                 />
