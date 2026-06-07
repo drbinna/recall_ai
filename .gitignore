@@ -2,6 +2,9 @@ node_modules/
 dist/
 .vite/
 
+# Supabase CLI scratch
+supabase/.temp/
+
 # Env files — never commit. .env.example is the source of truth for shape.
 .env
 .env.local
