@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Link } from "react-router";
 import { motion, useInView } from "motion/react";
 import brainVideo from "../imports/conversational_OS_BRAIN.mp4";
 import avaPortrait from "../imports/ava-portrait.png";
@@ -114,6 +115,21 @@ export default function App() {
         className="fixed left-8 top-7 z-50"
       >
         <span className="text-[15px] font-semibold tracking-[0.02em] text-white">Recall</span>
+      </motion.div>
+
+      {/* Docs link */}
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.3 }}
+        className="fixed right-8 top-7 z-50"
+      >
+        <Link
+          to="/docs"
+          className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/55 transition-colors hover:text-white"
+        >
+          How it works →
+        </Link>
       </motion.div>
 
       {/* HERO */}
