@@ -1,0 +1,7 @@
+livekit-agents[silero]~=1.5
+av>=14.0
+moss
+python-dotenv~=1.0
+supabase~=2.9
+httpx~=0.27
+unsiloed-sdk~=0.1

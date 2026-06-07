@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.vite/
+
+# Env files — never commit. .env.example is the source of truth for shape.
+.env
+.env.local
+.env.*.local
+agent/.env
+
+# Python
+agent/.venv/
+agent/__pycache__/
+agent/**/__pycache__/
+*.pyc
+
+# Local Docker bind mounts shouldn't ignore agent source, but skip pyc / venv
+# already covered above. seed-docs/ stays committed.
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,26 @@
+# One-command Recall agent runtime. Built to work around the moss-core
+# wheel gap on Intel macOS — the container runs Linux x86_64 which Moss
+# actually ships wheels for.
+#
+# Usage:
+#   Run the live worker (long-poll LiveKit, handle incoming rooms):
+#     docker compose up agent
+#
+#   Seed the Ava knowledge base from local seed-docs/ava:
+#     docker compose run --rm agent python build_index.py --persona ava /seed-docs/ava
+#
+# Env comes from agent/.env (gitignored).
+
+services:
+  agent:
+    build: .
+    env_file: .env
+    volumes:
+      # Mount seed-docs for build_index.py runs.
+      - ../seed-docs:/seed-docs:ro
+      # Mount agent source so iterative edits don't need a rebuild.
+      - .:/app
+    working_dir: /app
+    # Default command: long-poll LiveKit. Override on the CLI for one-shots
+    # (`docker compose run --rm agent python build_index.py ...`).
+    command: python main.py start
