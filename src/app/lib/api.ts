@@ -1,12 +1,10 @@
 // Centralized config for talking to the Recall backend (Supabase Edge Function
-// at supabase/functions/server) and to LiveKit. All values come from Vite env
-// vars, so missing keys surface as a clear runtime error instead of silent
-// failures deep in a fetch handler.
+// at supabase/functions/server). All values come from Vite env vars, so
+// missing keys surface as a clear runtime error instead of silent failures
+// deep in a fetch handler.
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-
-export const LIVEKIT_URL = import.meta.env.VITE_LIVEKIT_URL as string | undefined;
 
 function requireEnv(name: string, value: string | undefined): string {
   if (!value) {
@@ -25,7 +23,7 @@ function edgeUrl(path: string): string {
   return `${base}/functions/v1${path}`;
 }
 
-async function edgePost<TBody, TResp>(path: string, body: TBody): Promise<TResp> {
+export async function edgePost<TBody, TResp>(path: string, body: TBody): Promise<TResp> {
   const res = await fetch(edgeUrl(path), {
     method: "POST",
     headers: {
@@ -41,23 +39,13 @@ async function edgePost<TBody, TResp>(path: string, body: TBody): Promise<TResp>
   return (await res.json()) as TResp;
 }
 
-export async function fetchAnamSessionToken(personaId: string): Promise<string> {
+export async function fetchAnamSessionToken(
+  personaConfig: Record<string, unknown>,
+): Promise<string> {
   const { sessionToken } = await edgePost<
-    { personaId: string },
+    { personaConfig: Record<string, unknown> },
     { sessionToken: string | null }
-  >("/make-server-ded60d15/anam/session-token", { personaId });
+  >("/make-server-ded60d15/anam/session-token", { personaConfig });
   if (!sessionToken) throw new Error("Edge function returned no Anam session token");
   return sessionToken;
-}
-
-export async function fetchLiveKitToken(
-  roomName: string,
-  identity: string,
-  leadId?: string,
-): Promise<string> {
-  const { token } = await edgePost<
-    { roomName: string; identity: string; leadId?: string },
-    { token: string }
-  >("/make-server-ded60d15/livekit/token", { roomName, identity, leadId });
-  return token;
 }

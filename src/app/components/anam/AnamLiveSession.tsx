@@ -1,30 +1,24 @@
 import { forwardRef, useEffect, useImperativeHandle, useId, useRef, useState } from "react";
 import { createClient, type AnamClient } from "@anam-ai/js-sdk";
 import { fetchAnamSessionToken } from "../../lib/api";
+import { AVA_TOOL_SCHEMAS, avaPersonaConfig, type AvaToolName } from "../../lib/ava-persona";
+import { callTool } from "../../lib/tools";
 
-// We pass disableInputAudio: true on the Anam client to keep the persona's
-// built-in brain from autonomously responding to mic input. Our LiveKit agent
-// owns the LLM; Anam is just TTS + lip-sync driven by our talk() commands.
+// AnamLiveSession owns the full conversation: input audio is enabled so the
+// persona brain hears the caller directly, and every tool the brain calls is
+// dispatched through callTool() to the Supabase edge function.
 
 export interface AnamLiveSessionHandle {
-  // Speak a single utterance. Resolves once the talk command is acknowledged.
-  talk: (text: string) => Promise<void>;
-  // For streaming LLM tokens. Caller pushes chunks; Anam handles TTS + lip-sync
-  // and emits TALK_STREAM_INTERRUPTED when the user starts speaking.
-  beginStream: () => ReturnType<AnamClient["createTalkMessageStream"]>;
   client: AnamClient | null;
 }
 
 interface Props {
+  // Anam dashboard persona id — avatar + voice come from there.
   personaId: string;
   className?: string;
-  // Optional callback when the avatar is fully streaming and ready for talk()
   onReady?: () => void;
 }
 
-// AnamLiveSession mounts the Anam JS SDK against a <video> element and exposes
-// imperative `talk()` / `beginStream()` so a parent component can drive what
-// the avatar says — e.g. forwarding text chunks from a LiveKit data channel.
 export const AnamLiveSession = forwardRef<AnamLiveSessionHandle, Props>(
   function AnamLiveSession({ personaId, className, onReady }, ref) {
     const videoId = useId();
@@ -32,14 +26,6 @@ export const AnamLiveSession = forwardRef<AnamLiveSessionHandle, Props>(
     const [error, setError] = useState<string | null>(null);
 
     useImperativeHandle(ref, () => ({
-      talk: async (text: string) => {
-        if (!clientRef.current) throw new Error("Anam session not ready");
-        await clientRef.current.talk(text);
-      },
-      beginStream: () => {
-        if (!clientRef.current) throw new Error("Anam session not ready");
-        return clientRef.current.createTalkMessageStream();
-      },
       get client() {
         return clientRef.current;
       },
@@ -47,15 +33,28 @@ export const AnamLiveSession = forwardRef<AnamLiveSessionHandle, Props>(
 
     useEffect(() => {
       let cancelled = false;
+      const unregisters: Array<() => void> = [];
+
       (async () => {
         try {
-          const token = await fetchAnamSessionToken(personaId);
+          const personaConfig = avaPersonaConfig(personaId);
+          const token = await fetchAnamSessionToken(personaConfig);
           if (cancelled) return;
-          // disableInputAudio: true → Anam's brain never gets mic input,
-          // so it can't autonomously respond. Our talk() commands are the
-          // only source of avatar speech.
-          const client = createClient(token, { disableInputAudio: true });
+
+          const client = createClient(token);
           clientRef.current = client;
+
+          for (const tool of AVA_TOOL_SCHEMAS) {
+            const name = tool.name as AvaToolName;
+            const unregister = client.registerToolCallHandler(name, {
+              onStart: async (payload) => {
+                const result = await callTool(name, payload.arguments ?? {});
+                return JSON.stringify(result);
+              },
+            });
+            unregisters.push(unregister);
+          }
+
           await client.streamToVideoElement(videoId);
           if (cancelled) return;
           onReady?.();
@@ -63,8 +62,10 @@ export const AnamLiveSession = forwardRef<AnamLiveSessionHandle, Props>(
           if (!cancelled) setError(e instanceof Error ? e.message : String(e));
         }
       })();
+
       return () => {
         cancelled = true;
+        for (const u of unregisters) u();
         clientRef.current = null;
       };
     }, [personaId, videoId, onReady]);
