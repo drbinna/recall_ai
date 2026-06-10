@@ -1,6 +1,8 @@
-// Ava — lead-gen persona config. The brain block is passed to Anam when we
-// mint a session token; Anam runs the LLM, decides when to call a tool, and
-// emits a tool-call event that the client dispatcher (./tools.ts) handles.
+// Ava — lead-gen persona config. The persona (avatar + voice + llm + system
+// prompt + tool schemas) lives in the Anam dashboard; we just reference it
+// here by id. The legacy `brain` session-time override was removed by Anam,
+// so AVA_SYSTEM_PROMPT and AVA_TOOL_SCHEMAS below are kept only as the source
+// of truth that must be mirrored onto the Anam-side persona config.
 
 export const AVA_SYSTEM_PROMPT = `You are Ava — the first voice at Northstar Robotics, a warehouse-automation company. You qualify inbound conversations: figure out fit, capture details, and either book a meeting or escalate.
 
@@ -117,15 +119,6 @@ export const AVA_TOOL_SCHEMAS = [
 
 export type AvaToolName = (typeof AVA_TOOL_SCHEMAS)[number]["name"];
 
-// personaConfig payload accepted by POST /v1/auth/session-token. We reference
-// an existing dashboard persona by id (avatar + voice live there) and override
-// `brain` per session so the system prompt + tool schemas stay in code.
 export function avaPersonaConfig(personaId: string) {
-  return {
-    personaId,
-    brain: {
-      systemPrompt: AVA_SYSTEM_PROMPT,
-      tools: AVA_TOOL_SCHEMAS,
-    },
-  };
+  return { personaId };
 }

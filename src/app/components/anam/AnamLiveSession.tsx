@@ -5,15 +5,16 @@ import { AVA_TOOL_SCHEMAS, avaPersonaConfig, type AvaToolName } from "../../lib/
 import { callTool } from "../../lib/tools";
 
 // AnamLiveSession owns the full conversation: input audio is enabled so the
-// persona brain hears the caller directly, and every tool the brain calls is
-// dispatched through callTool() to the Supabase edge function.
+// persona brain hears the caller directly. Tool schemas now live on the Anam
+// dashboard persona (the session-time `brain` override was deprecated); we
+// still register client-side handlers here so when Anam emits a tool call we
+// dispatch it through the Supabase edge function.
 
 export interface AnamLiveSessionHandle {
   client: AnamClient | null;
 }
 
 interface Props {
-  // Anam dashboard persona id — avatar + voice come from there.
   personaId: string;
   className?: string;
   onReady?: () => void;
