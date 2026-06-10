@@ -2,8 +2,9 @@ import { useState } from "react";
 import { AnamLiveSession } from "./AnamLiveSession";
 
 interface Props {
-  // Anam dashboard persona id. Only Ava is wired for tool calling right now.
-  personaId: string;
+  avatarId: string;
+  voiceId: string;
+  llmId: string;
   buttonLabel: string;
   caption?: string;
 }
@@ -11,7 +12,7 @@ interface Props {
 // InlineLiveSession is the landing-page version of /live: a small "Talk to X"
 // button that, when clicked, mounts the Anam session inline. Click "End" to
 // tear down and collapse back to the button.
-export function InlineLiveSession({ personaId, buttonLabel, caption }: Props) {
+export function InlineLiveSession({ avatarId, voiceId, llmId, buttonLabel, caption }: Props) {
   const [active, setActive] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -34,7 +35,9 @@ export function InlineLiveSession({ personaId, buttonLabel, caption }: Props) {
     <div className="mt-6 flex w-full max-w-[480px] flex-col items-center gap-3">
       <div className="relative w-full overflow-hidden rounded-2xl ring-1 ring-white/10">
         <AnamLiveSession
-          personaId={personaId}
+          avatarId={avatarId}
+          voiceId={voiceId}
+          llmId={llmId}
           className="aspect-[3/4] w-full bg-white/5"
           onReady={() => setReady(true)}
         />

@@ -8,20 +8,34 @@ import zekhtarPortrait from "../imports/zekhtar-portrait.png";
 import { AnamPersona } from "./components/anam/AnamAvatar";
 import { InlineLiveSession } from "./components/anam/InlineLiveSession";
 
-// NOTE: Mocked Anam personas. Swap `image` → real Anam stream + replace
-// useMockAnamSession with the real `@anam-ai/js-sdk` session when keys land.
-// Per-persona inline avatar ids (small avatar rendered next to the name in the
-// right column). Leave `null` to fall back to the persona's main `id`.
-const AVA_INLINE_AGENT_ID: string | null = "c1454071-2834-417e-a7d2-15b225707646";
-const SAM_INLINE_AGENT_ID: string | null = "d268f60a-758a-4638-adf3-3ab35ab236df";
+// Per-persona Anam IDs read from .env.local — Anam now requires the persona to
+// be defined inline (avatarId + voiceId + llmId) at session-token time, so we
+// can't reuse a single saved personaId anymore. Leave any triple empty to
+// hide the inline "Talk to" button for that persona.
+const AVA_IDS = {
+  avatarId: import.meta.env.VITE_ANAM_AVATAR_AVA as string,
+  voiceId: import.meta.env.VITE_ANAM_VOICE_AVA as string,
+  llmId: import.meta.env.VITE_ANAM_LLM_AVA as string,
+};
+const SAM_IDS = {
+  avatarId: import.meta.env.VITE_ANAM_AVATAR_SAM as string,
+  voiceId: import.meta.env.VITE_ANAM_VOICE_SAM as string,
+  llmId: import.meta.env.VITE_ANAM_LLM_SAM as string,
+};
 
 const ZEKHTAR_DOWNLOAD_URL = "https://zekthar-landing.vercel.app/";
+
+interface InlinePersonaIds {
+  avatarId: string;
+  voiceId: string;
+  llmId: string;
+}
 
 const personas: Array<AnamPersona & {
   body: string;
   shortBody: string;
   stack: string[];
-  inlineAgentId: string | null;
+  inlineIds: InlinePersonaIds | null;
   roomPrefix: "ava" | "sam" | "zekhtar";
   portrait?: string;
   downloadUrl?: string;
@@ -29,8 +43,8 @@ const personas: Array<AnamPersona & {
   requirement?: string;
 }> = [
   {
-    id: "c1454071-2834-417e-a7d2-15b225707646",
-    inlineAgentId: AVA_INLINE_AGENT_ID,
+    id: "ava",
+    inlineIds: AVA_IDS.avatarId ? AVA_IDS : null,
     roomPrefix: "ava",
     portrait: avaPortrait,
     name: "Ava",
@@ -45,8 +59,8 @@ const personas: Array<AnamPersona & {
       "Qualify inbound conversations the moment they arrive. Ava knows who's a fit, why, and what to send back — no rep round-tripping required.",
   },
   {
-    id: "c1454071-2834-417e-a7d2-15b225707646",
-    inlineAgentId: SAM_INLINE_AGENT_ID,
+    id: "sam",
+    inlineIds: SAM_IDS.avatarId ? SAM_IDS : null,
     roomPrefix: "sam",
     portrait: samPortrait,
     name: "Sam",
@@ -62,7 +76,7 @@ const personas: Array<AnamPersona & {
   },
   {
     id: "zekhtar",
-    inlineAgentId: null,
+    inlineIds: null,
     roomPrefix: "zekhtar",
     portrait: zekhtarPortrait,
     name: "Zekhtar",
@@ -213,10 +227,11 @@ export default function App() {
                     <p className="mt-4 text-[15px] leading-relaxed text-white/65 md:text-[17px]">
                       {p.shortBody}
                     </p>
-                    {p.inlineAgentId && p.roomPrefix !== "zekhtar" && (
+                    {p.inlineIds && p.roomPrefix !== "zekhtar" && (
                       <InlineLiveSession
-                        anamPersonaId={p.inlineAgentId}
-                        roomPrefix={p.roomPrefix as "ava" | "sam"}
+                        avatarId={p.inlineIds.avatarId}
+                        voiceId={p.inlineIds.voiceId}
+                        llmId={p.inlineIds.llmId}
                         buttonLabel={`Talk to ${p.name}`}
                         caption={p.role}
                       />
@@ -274,10 +289,11 @@ export default function App() {
               <p className="mt-4 text-[15px] leading-relaxed text-white/65 md:text-[16px]">
                 {p.body}
               </p>
-              {p.inlineAgentId && p.roomPrefix !== "zekhtar" && (
+              {p.inlineIds && p.roomPrefix !== "zekhtar" && (
                 <InlineLiveSession
-                  anamPersonaId={p.inlineAgentId}
-                  roomPrefix={p.roomPrefix as "ava" | "sam"}
+                  avatarId={p.inlineIds.avatarId}
+                  voiceId={p.inlineIds.voiceId}
+                  llmId={p.inlineIds.llmId}
                   buttonLabel={`Talk to ${p.name}`}
                   caption={p.role}
                 />

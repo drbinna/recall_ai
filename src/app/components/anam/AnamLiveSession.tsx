@@ -1,27 +1,24 @@
 import { forwardRef, useEffect, useImperativeHandle, useId, useRef, useState } from "react";
 import { createClient, type AnamClient } from "@anam-ai/js-sdk";
 import { fetchAnamSessionToken } from "../../lib/api";
-import { AVA_TOOL_SCHEMAS, avaPersonaConfig, type AvaToolName } from "../../lib/ava-persona";
-import { callTool } from "../../lib/tools";
+import { avaPersonaConfig, type AnamPersonaIds } from "../../lib/ava-persona";
 
 // AnamLiveSession owns the full conversation: input audio is enabled so the
-// persona brain hears the caller directly. Tool schemas now live on the Anam
-// dashboard persona (the session-time `brain` override was deprecated); we
-// still register client-side handlers here so when Anam emits a tool call we
-// dispatch it through the Supabase edge function.
+// persona brain hears the caller directly. Tool calling is temporarily off
+// while we re-wire to Anam's new (post-legacy) tool delivery path; the
+// system prompt + ICP playbook live on the persona itself via avaPersonaConfig.
 
 export interface AnamLiveSessionHandle {
   client: AnamClient | null;
 }
 
-interface Props {
-  personaId: string;
+interface Props extends AnamPersonaIds {
   className?: string;
   onReady?: () => void;
 }
 
 export const AnamLiveSession = forwardRef<AnamLiveSessionHandle, Props>(
-  function AnamLiveSession({ personaId, className, onReady }, ref) {
+  function AnamLiveSession({ avatarId, voiceId, llmId, className, onReady }, ref) {
     const videoId = useId();
     const clientRef = useRef<AnamClient | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -34,27 +31,15 @@ export const AnamLiveSession = forwardRef<AnamLiveSessionHandle, Props>(
 
     useEffect(() => {
       let cancelled = false;
-      const unregisters: Array<() => void> = [];
 
       (async () => {
         try {
-          const personaConfig = avaPersonaConfig(personaId);
+          const personaConfig = avaPersonaConfig({ avatarId, voiceId, llmId });
           const token = await fetchAnamSessionToken(personaConfig);
           if (cancelled) return;
 
           const client = createClient(token);
           clientRef.current = client;
-
-          for (const tool of AVA_TOOL_SCHEMAS) {
-            const name = tool.name as AvaToolName;
-            const unregister = client.registerToolCallHandler(name, {
-              onStart: async (payload) => {
-                const result = await callTool(name, payload.arguments ?? {});
-                return JSON.stringify(result);
-              },
-            });
-            unregisters.push(unregister);
-          }
 
           await client.streamToVideoElement(videoId);
           if (cancelled) return;
@@ -66,10 +51,9 @@ export const AnamLiveSession = forwardRef<AnamLiveSessionHandle, Props>(
 
       return () => {
         cancelled = true;
-        for (const u of unregisters) u();
         clientRef.current = null;
       };
-    }, [personaId, videoId, onReady]);
+    }, [avatarId, voiceId, llmId, videoId, onReady]);
 
     return (
       <div className={className}>

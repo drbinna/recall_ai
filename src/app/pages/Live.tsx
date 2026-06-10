@@ -7,7 +7,9 @@ const PERSONAS = [
   {
     key: "ava",
     label: "Ava (Lead Gen)",
-    personaId: import.meta.env.VITE_ANAM_PERSONA_AVA as string,
+    avatarId: import.meta.env.VITE_ANAM_AVATAR_AVA as string,
+    voiceId: import.meta.env.VITE_ANAM_VOICE_AVA as string,
+    llmId: import.meta.env.VITE_ANAM_LLM_AVA as string,
   },
 ];
 
@@ -51,7 +53,9 @@ export default function Live() {
         <div className="grid grid-cols-1 gap-8 md:grid-cols-[480px_1fr]">
           <AnamLiveSession
             key={active.key}
-            personaId={active.personaId}
+            avatarId={active.avatarId}
+            voiceId={active.voiceId}
+            llmId={active.llmId}
             className="aspect-[3/4] w-full overflow-hidden rounded-2xl bg-white/5 ring-1 ring-white/10"
             onReady={() => setReady(true)}
           />
